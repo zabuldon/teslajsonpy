@@ -63,5 +63,5 @@ def test_custom_wait():
         rs.outcome_timestamp = rs.start_time + sec
         rs.attempt_number = attempt
         wait = custom_wait(rs)
-        assert wait >= expected_min
-        assert wait <= expected_max
+        # seconds_since_start is a float subtraction, so allow for rounding
+        assert expected_min - 1e-6 <= wait <= expected_max + 1e-6
