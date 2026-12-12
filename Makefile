@@ -23,6 +23,10 @@ test:
 	poetry run pytest -s --verbose tests -Wi -Wd:::teslajsonpy
 typing:
 	poetry run mypy --ignore-missing-imports teslajsonpy
+# Docs tools live in docs/requirements.txt, not in the Poetry environment.
+# Sphinx needs Python 3.11 or newer: make docs DOCS_PYTHON=python3.13
+DOCS_PYTHON ?= python3
 docs: docstyle
-	poetry export --dev --without-hashes -f requirements.txt --output docs/requirements.txt
-	poetry run sphinx-build -b html docs docs/html
+	$(DOCS_PYTHON) -m venv docs/_build/venv
+	docs/_build/venv/bin/pip install -r docs/requirements.txt
+	docs/_build/venv/bin/sphinx-build -b html -d docs/_build/doctrees docs docs/html
