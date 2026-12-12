@@ -17,6 +17,8 @@ jobs:
       - uses: ammaraskar/sphinx-action@8.2.3
         with:
           docs-folder: "docs/"
+          # There is no docs/Makefile, so the default `make html` cannot work.
+          build-command: "sphinx-build -b html -d /tmp/doctrees . html"
       - name: Setup Git and commit docs
         run: |
           git config --local user.email "action@github.com"
