@@ -17,7 +17,8 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        python-version: ['3.9', '3.10']
+        # Oldest supported (see pyproject.toml) and newest.
+        python-version: ['3.12', '3.14']
 
     steps:
     - uses: actions/checkout@v7
