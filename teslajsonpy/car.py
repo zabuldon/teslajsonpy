@@ -877,8 +877,13 @@ class TeslaCar:
         """
         # If car is asleep the heater is already off
         wake_if_asleep = level > 0
+        # Send the seat under both names: the Owner API targets the seat by
+        # `heater` (with only `seat_position` it heats seat 0, the driver
+        # seat), while Tesla's vehicle-command HTTP proxy requires
+        # `seat_position`. Each side ignores the name it does not use.
         data = await self._send_command(
             "REMOTE_SEAT_HEATER_REQUEST",
+            heater=seat_id,
             seat_position=seat_id,
             level=level,
             wake_if_asleep=wake_if_asleep,
