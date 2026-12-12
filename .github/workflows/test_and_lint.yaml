@@ -5,7 +5,6 @@ name: Lint and test
 
 on:
   workflow_dispatch:
-    branches: [ main, dev]
   pull_request:
     branches: [ master, dev ]
 
@@ -13,16 +12,19 @@ on:
 jobs:
   build:
 
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest (26.04) no longer provides Python 3.9.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       matrix:
-        python-version: ['3.9', '3.10']
+        # Oldest supported (see pyproject.toml) and newest.
+        python-version: ['3.12', '3.14']
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v2
+      id: setup-python
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
     #----------------------------------------------
@@ -39,7 +41,7 @@ jobs:
     #----------------------------------------------
     - name: Load cached venv
       id: cached-poetry-dependencies
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: .venv
         key: venv-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('**/poetry.lock') }}

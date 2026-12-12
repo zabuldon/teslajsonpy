@@ -7,7 +7,7 @@ https://github.com/zabuldon/teslajsonpy
 """
 import logging
 import random
-from typing import Any, Dict, Text
+from typing import Any, Dict
 
 from httpx import RequestError
 from tenacity import RetryCallState
@@ -20,7 +20,7 @@ _LOGGER = logging.getLogger(__name__)
 class TeslaException(Exception):
     """Class of Tesla API exceptions."""
 
-    def __init__(self, code: Text, *args, **kwargs):
+    def __init__(self, code: str, *args, **kwargs):
         """Initialize exceptions for the Tesla API."""
         self.message = ""
         super().__init__(*args, **kwargs)
@@ -64,7 +64,7 @@ class RetryLimitError(TeslaException):
 class IncompleteCredentials(TeslaException):
     """Class of exceptions for incomplete credentials."""
 
-    def __init__(self, code: Text, *args, devices: Dict[Any, Any] = None, **kwargs):
+    def __init__(self, code: str, *args, devices: Dict[Any, Any] = None, **kwargs):
         """Initialize exception to include list of devices."""
         super().__init__(code, *args, **kwargs)
         self.devices = devices or {}

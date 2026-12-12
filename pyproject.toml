@@ -12,8 +12,9 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Natural Language :: English",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Environment :: Console",
@@ -22,7 +23,7 @@ classifiers = [
 include = ["README.md", "LICENSE", "CHANGELOG.md"]
 
 [tool.poetry.dependencies]
-python = "^3.7"
+python = "^3.12"
 aiohttp = ">=3.7.4"
 tenacity = ">=8.1.0"
 beautifulsoup4 = ">=4.9.3"
@@ -35,12 +36,6 @@ orjson = ">=3.8.5"
 flake8 = ">=3.9.0"
 mypy = ">=0.812"
 black = ">=20.8b1"
-Sphinx = ">=3.5.3"
-autoapi = ">=2.0.1"
-sphinx-rtd-theme = ">=0.5.1"
-m2r2 = ">=0.3.1"
-sphinx-autoapi = ">=1.7.0"
-sphinx-copybutton = ">=0.3.1"
 pydocstyle = ">=6.0.0"
 pytest = ">=6.2.2"
 coverage = ">=5.5"
@@ -60,8 +55,4 @@ version_toml = [
 version_variable = [
   "teslajsonpy/__version__.py:__version__"
 ]
-upload_to_pypi = true
-check_build_status = false
-remove_dist = false
-hvcs = "github"
 build_command = "pip install poetry && poetry build"

@@ -443,6 +443,36 @@ async def test_remote_seat_heater_request(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_remote_seat_heater_request_sends_heater_and_seat_position(
+    monkeypatch,
+):
+    """Test the seat is sent as both `heater` and `seat_position`."""
+    TeslaMock(monkeypatch)
+    _controller = Controller(None)
+    await _controller.connect()
+    await _controller.generate_car_objects()
+    _car = _controller.cars[VIN]
+
+    sent = []
+
+    async def mock_send_command(name, **kwargs):
+        sent.append((name, kwargs))
+        return {"response": {"result": True, "reason": ""}}
+
+    monkeypatch.setattr(_car, "_send_command", mock_send_command)
+
+    await _car.remote_seat_heater_request(1, 2)
+
+    assert sent == [
+        (
+            "REMOTE_SEAT_HEATER_REQUEST",
+            {"heater": 2, "seat_position": 2, "level": 1, "wake_if_asleep": True},
+        )
+    ]
+    assert _car.get_seat_heater_status(2) == 1
+
+
+@pytest.mark.asyncio
 async def test_remote_seat_cooler_request(monkeypatch):
     """Test remote seat cooler request."""
     TeslaMock(monkeypatch)
@@ -855,3 +885,15 @@ async def test_enable_remote_auto_steering_wheel_heat_climate_request(monkeypatc
     _car = _controller.cars[VIN]
 
     assert await _car.remote_auto_steering_wheel_heat_climate_request(True) is None
+
+
+@pytest.mark.asyncio
+async def test_set_cabin_overheat_protection_rejects_unknown_option(monkeypatch):
+    """Test an unknown cabin overheat protection option raises ValueError."""
+    TeslaMock(monkeypatch)
+    _controller = Controller(None)
+    await _controller.connect()
+    await _controller.generate_car_objects()
+
+    with pytest.raises(ValueError):
+        await _controller.cars[VIN].set_cabin_overheat_protection("Auto")
