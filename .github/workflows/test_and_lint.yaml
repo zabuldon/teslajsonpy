@@ -12,12 +12,12 @@ on:
 jobs:
   build:
 
-    # Pinned: ubuntu-latest (26.04) no longer provides Python 3.9.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       matrix:
-        python-version: ['3.9', '3.10']
+        # Oldest supported (see pyproject.toml) and newest.
+        python-version: ['3.12', '3.14']
 
     steps:
     - uses: actions/checkout@v7

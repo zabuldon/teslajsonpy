@@ -8,8 +8,9 @@
 # duplicate-code - This should be refactored later as architecture has redundant Home-assistant devices.
 # too-many-arguments
 # unused-private-member - Some private members are used by HA.
+# too-many-positional-arguments, too-many-branches - Changing these would change the public API or need a refactor.
 disable=
-  format,unnecessary-pass,too-many-instance-attributes,duplicate-code,too-many-arguments,too-many-boolean-expressions,unused-private-member
+  format,unnecessary-pass,too-many-instance-attributes,duplicate-code,too-many-arguments,too-many-boolean-expressions,unused-private-member,too-many-positional-arguments,too-many-branches
 
 [REPORTS]
 reports=no

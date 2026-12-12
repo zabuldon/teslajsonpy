@@ -12,8 +12,9 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Natural Language :: English",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Environment :: Console",
@@ -22,7 +23,7 @@ classifiers = [
 include = ["README.md", "LICENSE", "CHANGELOG.md"]
 
 [tool.poetry.dependencies]
-python = "^3.7"
+python = "^3.12"
 aiohttp = ">=3.7.4"
 tenacity = ">=8.1.0"
 beautifulsoup4 = ">=4.9.3"
