@@ -11,7 +11,7 @@ import pkgutil
 import time
 import ssl
 from json import JSONDecodeError
-from typing import Dict, List, Optional, Set, Text
+from typing import Dict, List, Optional, Set
 
 import httpx
 import orjson
@@ -97,15 +97,15 @@ class Controller:
     def __init__(
         self,
         websession: Optional[httpx.AsyncClient] = None,
-        email: Text = None,
-        password: Text = None,
-        access_token: Text = None,
-        refresh_token: Text = None,
+        email: str = None,
+        password: str = None,
+        access_token: str = None,
+        refresh_token: str = None,
         expiration: int = 0,
         update_interval: int = UPDATE_INTERVAL,
         driving_interval: int = DRIVING_INTERVAL,
         enable_websocket: bool = False,
-        polling_policy: Text = None,
+        polling_policy: str = None,
         auth_domain: str = AUTH_DOMAIN,
         api_proxy_url: str = None,
         api_proxy_cert: str = None,
@@ -115,16 +115,16 @@ class Controller:
 
         Args:
             websession (aiohttp.ClientSession): Websession for aiohttp.
-            email (Text, optional): Email account. Defaults to None.
-            password (Text, optional): Password. Defaults to None.
-            access_token (Text, optional): Access token. Defaults to None.
-            refresh_token (Text, optional): Refresh token. Defaults to None.
+            email (str, optional): Email account. Defaults to None.
+            password (str, optional): Password. Defaults to None.
+            access_token (str, optional): Access token. Defaults to None.
+            refresh_token (str, optional): Refresh token. Defaults to None.
             expiration (int, optional): Timestamp when access_token expires. Defaults to 0
             update_interval (int, optional): Seconds between allowed updates to the API.  This is to prevent
             being blocked by Tesla. Defaults to UPDATE_INTERVAL.
             driving_interval (int, optional): Seconds between allowed updates to the API while driving.
             enable_websocket (bool, optional): Whether to connect with websockets. Defaults to False.
-            polling_policy (Text, optional): How aggressively will we poll the car. Possible values:
+            polling_policy (str, optional): How aggressively will we poll the car. Possible values:
             Not set - Only keep the car awake while it is actively charging or driving, and while sentry
             mode is enabled (default).
             'connected' - Also keep the car awake while it is connected to a charger, even if the charging
@@ -204,18 +204,18 @@ class Controller:
         test_login: bool = False,
         include_vehicles: bool = True,
         include_energysites: bool = True,
-        mfa_code: Text = "",
-    ) -> Dict[Text, Text]:
+        mfa_code: str = "",
+    ) -> Dict[str, str]:
         """Connect controller to Tesla.
 
         Args
             test_login (bool, optional): Whether to test credentials only. Defaults to False.
             include_vehicles (bool, optional): Whether to include vehicles. Defaults to True.
             include_energysites(bool, optional): Whether to include energysites. Defaults to True.
-            mfa_code (Text, optional): MFA code to use for connection
+            mfa_code (str, optional): MFA code to use for connection
 
         Returns
-            Dict[Text, Text]: Returns the refresh_token, access_token, id_token and expires_in time
+            Dict[str, str]: Returns the refresh_token, access_token, id_token and expires_in time
 
         """
 
@@ -262,13 +262,13 @@ class Controller:
         """
         return self.__connection.token_refreshed
 
-    def get_tokens(self) -> Dict[Text, Text]:
+    def get_tokens(self) -> Dict[str, str]:
         """Return oauth data including refresh and access tokens, and expires time.
 
         This will set the the self.__connection token_refreshed to False.
 
         Returns
-            Dict[Text, Text]: Returns the refresh_token, access_token, id_token and expires time
+            Dict[str, str]: Returns the refresh_token, access_token, id_token and expires time
 
         """
         self.__connection.token_refreshed = False
@@ -292,11 +292,11 @@ class Controller:
         """Return oauth url."""
         return self.__connection.get_authorization_code_link(new=True)
 
-    def set_authorization_code(self, code: Text) -> None:
+    def set_authorization_code(self, code: str) -> None:
         """Set authorization code in Connection."""
         self.__connection.code = code
 
-    def set_authorization_domain(self, domain: Text) -> None:
+    def set_authorization_domain(self, domain: str) -> None:
         """Set authorization domain in Connection."""
         if not domain:
             return
@@ -383,7 +383,7 @@ class Controller:
     async def generate_car_objects(
         self,
         wake_if_asleep: bool = False,
-        filtered_vins: Optional[List[Text]] = None,
+        filtered_vins: Optional[List[str]] = None,
     ) -> Dict[str, TeslaCar]:
         """Generate car objects.
 
@@ -523,7 +523,7 @@ class Controller:
                 car_id=car_id,
             )
 
-    def _calculate_next_interval(self, vin: Text) -> int:
+    def _calculate_next_interval(self, vin: str) -> int:
         cur_time = round(time.time())
         _LOGGER.debug(
             "%s: %s. Polling policy: %s. Update state: %s. Since last park: %s. Since last wake up: %s. Idle interval: %s. shift_state: %s sentry: %s climate: %s, charging: %s ",
@@ -623,7 +623,7 @@ class Controller:
 
     async def update(
         self,
-        car_id: Optional[Text] = None,
+        car_id: Optional[str] = None,
         wake_if_asleep: bool = False,
         force: bool = False,
         update_vehicles: bool = True,
@@ -641,7 +641,7 @@ class Controller:
         For energy sites, they will only be updated if car_id is blank.
 
         Args
-            car_id (Text, optional): The vehicle to update. If None, all cars are updated. Defaults to None.
+            car_id (str, optional): The vehicle to update. If None, all cars are updated. Defaults to None.
             wake_if_asleep (bool, optional): force a vehicle awake. Defaults to False.
             force (bool, optional): force a vehicle update regardless of the update_interval. Defaults to False.
             vins: (Set[str], optional): The cars to update. If None, all cars are updated. Defaults to None.
@@ -873,7 +873,7 @@ class Controller:
 
             return result
 
-    def get_updates(self, car_id: Text = None, vin: Text = None):
+    def get_updates(self, car_id: str = None, vin: str = None):
         """Get updates dictionary.
 
         Parameters
@@ -901,7 +901,7 @@ class Controller:
         return self.__update
 
     def set_updates(
-        self, car_id: Text = None, vin: Text = None, value: bool = False
+        self, car_id: str = None, vin: str = None, value: bool = False
     ) -> None:
         """Set updates dictionary.
 
@@ -935,7 +935,7 @@ class Controller:
                     vin[-5:],
                 )
 
-    def get_last_update_time(self, car_id: Text = None, vin: Text = None):
+    def get_last_update_time(self, car_id: str = None, vin: str = None):
         """Get last_update time dictionary.
 
         Parameters
@@ -962,7 +962,7 @@ class Controller:
         return self._last_update_time
 
     def set_last_update_time(
-        self, car_id: Text = None, vin: Text = None, timestamp: float = 0
+        self, car_id: str = None, vin: str = None, timestamp: float = 0
     ) -> None:
         """Set updated_time for car_id."""
         if car_id and not vin:
@@ -970,7 +970,7 @@ class Controller:
         if vin:
             self._last_update_time[vin] = timestamp
 
-    def get_last_park_time(self, car_id: Text = None, vin: Text = None):
+    def get_last_park_time(self, car_id: str = None, vin: str = None):
         """Get park_time.
 
         Parameters
@@ -998,10 +998,10 @@ class Controller:
 
     def set_last_park_time(
         self,
-        car_id: Text = None,
-        vin: Text = None,
+        car_id: str = None,
+        vin: str = None,
         timestamp: float = 0,
-        shift_state: Text = None,
+        shift_state: str = None,
     ) -> None:
         """Set park_time for car_id."""
         if car_id and not vin:
@@ -1015,7 +1015,7 @@ class Controller:
             )
             self.__last_parked_timestamp[vin] = timestamp
 
-    def get_last_wake_up_time(self, car_id: Text = None, vin: Text = None):
+    def get_last_wake_up_time(self, car_id: str = None, vin: str = None):
         """Get wakeup_time.
 
         Parameters
@@ -1042,7 +1042,7 @@ class Controller:
         return self._last_wake_up_time
 
     def set_last_wake_up_time(
-        self, car_id: Text = None, vin: Text = None, timestamp: float = 0
+        self, car_id: str = None, vin: str = None, timestamp: float = 0
     ) -> None:
         """Set wakeup_time for car_id."""
         if car_id and not vin:
@@ -1052,7 +1052,7 @@ class Controller:
             self._last_wake_up_time[vin] = timestamp
 
     def set_car_online(
-        self, car_id: Text = None, vin: Text = None, online_status: bool = True
+        self, car_id: str = None, vin: str = None, online_status: bool = True
     ) -> None:
         """Set online status for car_id.
 
@@ -1085,7 +1085,7 @@ class Controller:
             if online_status:
                 self.set_last_wake_up_time(vin=vin, timestamp=round(time.time()))
 
-    def get_car_online(self, car_id: Text = None, vin: Text = None):
+    def get_car_online(self, car_id: str = None, vin: str = None):
         """Get online status for car_id or all cars.
 
         Parameters
@@ -1113,17 +1113,17 @@ class Controller:
             return self.car_online[vin]
         return self.car_online
 
-    def is_car_online(self, car_id: Text = None, vin: Text = None) -> bool:
+    def is_car_online(self, car_id: str = None, vin: str = None) -> bool:
         """Alias for get_car_online for better readability."""
         return self.get_car_online(car_id=car_id, vin=vin)
 
-    def set_id_vin(self, car_id: Text, vin: Text) -> None:
+    def set_id_vin(self, car_id: str, vin: str) -> None:
         """Update mappings of car_id <--> vin."""
         car_id = str(car_id)
         self.__id_vin_map[car_id] = vin
         self.__vin_id_map[vin] = car_id
 
-    def set_vehicle_id_vin(self, vehicle_id: Text, vin: Text) -> None:
+    def set_vehicle_id_vin(self, vehicle_id: str, vin: str) -> None:
         """Update mappings of vehicle_id <--> vin."""
         vehicle_id = str(vehicle_id)
         self.__vehicle_id_vin_map[vehicle_id] = vin
@@ -1150,7 +1150,7 @@ class Controller:
             self._update_interval = int(value)
 
     def set_update_interval_vin(
-        self, car_id: Text = None, vin: Text = None, value: int = None
+        self, car_id: str = None, vin: str = None, value: int = None
     ) -> None:
         """Set update interval for specific vin."""
 
@@ -1165,7 +1165,7 @@ class Controller:
             _LOGGER.debug("%s: Update interval set to %s.", vin[-5:], value)
             self._update_interval_vin.update({vin: value})
 
-    def get_update_interval_vin(self, car_id: Text = None, vin: Text = None) -> int:
+    def get_update_interval_vin(self, car_id: str = None, vin: str = None) -> int:
         """Get update interval for specific vin or default if no vin specific."""
         if car_id and not vin:
             vin = self._id_to_vin(car_id)
@@ -1195,7 +1195,7 @@ class Controller:
             self._driving_interval = int(value)
 
     def set_driving_interval_vin(
-            self, car_id: Text = None, vin: Text = None, value: int = None
+            self, car_id: str = None, vin: str = None, value: int = None
     ) -> None:
         """Set driving interval for specific vin."""
 
@@ -1210,7 +1210,7 @@ class Controller:
             _LOGGER.debug("%s: Driving interval set to %s.", vin[-5:], value)
             self._driving_interval_vin.update({vin: value})
 
-    def get_driving_interval_vin(self, car_id: Text = None, vin: Text = None) -> int:
+    def get_driving_interval_vin(self, car_id: str = None, vin: str = None) -> int:
         """Get driving interval for specific vin or default if no vin specific."""
         if car_id and not vin:
             vin = self._id_to_vin(car_id)
@@ -1219,27 +1219,27 @@ class Controller:
 
         return self._driving_interval_vin.get(vin, self.driving_interval)
 
-    def _id_to_vin(self, car_id: Text) -> Optional[Text]:
+    def _id_to_vin(self, car_id: str) -> Optional[str]:
         """Return vin for a car_id."""
         return self.__id_vin_map.get(str(car_id))
 
-    def _vin_to_id(self, vin: Text) -> Optional[Text]:
+    def _vin_to_id(self, vin: str) -> Optional[str]:
         """Return car_id for a vin."""
         return self.__vin_id_map.get(vin)
 
-    def _vehicle_id_to_vin(self, vehicle_id: Text) -> Optional[Text]:
+    def _vehicle_id_to_vin(self, vehicle_id: str) -> Optional[str]:
         """Return vin for a vehicle_id."""
         return self.__vehicle_id_vin_map.get(vehicle_id)
 
-    def _vehicle_id_to_id(self, vehicle_id: Text) -> Optional[Text]:
+    def _vehicle_id_to_id(self, vehicle_id: str) -> Optional[str]:
         """Return car_id for a vehicle_id."""
         return self._vin_to_id(self._vehicle_id_to_vin(vehicle_id))
 
-    def vin_to_vehicle_id(self, vin: Text) -> Optional[Text]:
+    def vin_to_vehicle_id(self, vin: str) -> Optional[str]:
         """Return vehicle_id for a vin."""
         return self.__vin_vehicle_id_map.get(vin)
 
-    def _update_id(self, car_id: Text) -> Optional[Text]:
+    def _update_id(self, car_id: str) -> Optional[str]:
         """Update the car_id for a vin."""
         new_car_id = self.__vin_id_map.get(self._id_to_vin(car_id))
         if new_car_id:

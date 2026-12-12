@@ -113,6 +113,7 @@ class TeslaProxy(AuthCaptureProxy):
         if get_content_type(resp) == "application/json":
             text = orjson.loads(resp.text)  # pylint: disable=no-member
             _LOGGER.debug("Json response: %s", text)
+        return None
 
     @staticmethod
     async def prepend_relative_urls(base_url: URL, html: str) -> str:

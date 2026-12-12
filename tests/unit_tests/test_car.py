@@ -855,3 +855,15 @@ async def test_enable_remote_auto_steering_wheel_heat_climate_request(monkeypatc
     _car = _controller.cars[VIN]
 
     assert await _car.remote_auto_steering_wheel_heat_climate_request(True) is None
+
+
+@pytest.mark.asyncio
+async def test_set_cabin_overheat_protection_rejects_unknown_option(monkeypatch):
+    """Test an unknown cabin overheat protection option raises ValueError."""
+    TeslaMock(monkeypatch)
+    _controller = Controller(None)
+    await _controller.connect()
+    await _controller.generate_car_objects()
+
+    with pytest.raises(ValueError):
+        await _controller.cars[VIN].set_cabin_overheat_protection("Auto")

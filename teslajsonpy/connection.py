@@ -13,7 +13,7 @@ import hashlib
 import logging
 import secrets
 import time
-from typing import Dict, Text
+from typing import Dict
 
 from json import JSONDecodeError
 import aiohttp
@@ -42,27 +42,27 @@ class Connection:
     def __init__(
         self,
         websession: httpx.AsyncClient,
-        email: Text = None,
-        password: Text = None,
-        access_token: Text = None,
-        refresh_token: Text = None,
-        authorization_token: Text = None,
+        email: str = None,
+        password: str = None,
+        access_token: str = None,
+        refresh_token: str = None,
+        authorization_token: str = None,
         expiration: int = 0,
         auth_domain: str = AUTH_DOMAIN,
         client_id: str = CLIENT_ID,
         api_proxy_url: str = None,
     ) -> None:
         """Initialize connection object."""
-        self.user_agent: Text = "TeslaApp/4.10.0"
+        self.user_agent: str = "TeslaApp/4.10.0"
         self.client_id = client_id
         if api_proxy_url is None:
-            self.baseurl: Text = DOMAIN_KEY.get(
+            self.baseurl: str = DOMAIN_KEY.get(
                 auth_domain[auth_domain.rfind(".") :], API_URL
             )
         else:
-            self.baseurl: Text = api_proxy_url
-        self.websocket_url: Text = WS_URL
-        self.api: Text = "/api/1/"
+            self.baseurl: str = api_proxy_url
+        self.websocket_url: str = WS_URL
+        self.api: str = "/api/1/"
         self.expiration: int = expiration
         self.access_token = access_token
         self.id_token = None
@@ -72,7 +72,7 @@ class Connection:
         self.email = email
         self.password = password
         self.token_refreshed = False
-        self.code_verifier: Text = secrets.token_urlsafe(64)
+        self.code_verifier: str = secrets.token_urlsafe(64)
         self.code_challenge = str(
             base64.urlsafe_b64encode(
                 hashlib.sha256(self.code_verifier.encode()).hexdigest().encode()
@@ -80,12 +80,12 @@ class Connection:
             "utf-8",
         )
         self.code = authorization_token
-        self.sso_oauth: Dict[Text, Text] = {}
+        self.sso_oauth: Dict[str, str] = {}
         if self.access_token:
             self.__sethead(access_token=self.access_token, expiration=self.expiration)
             _LOGGER.debug("Connecting with existing access token")
         self.websocket = None
-        self.mfa_code: Text = ""
+        self.mfa_code: str = ""
         self.auth_domain: URL = URL(auth_domain)
 
     async def get(self, command):
@@ -164,7 +164,7 @@ class Connection:
             url = f"{self.api}{command}"
         return await self.__open(url, method=method, headers=self.head, data=data)
 
-    def __sethead(self, access_token: Text, expires_in: int = 30, expiration: int = 0):
+    def __sethead(self, access_token: str, expires_in: int = 30, expiration: int = 0):
         """Set HTTP header."""
         self.access_token = access_token
         if expiration > 0:
@@ -180,12 +180,12 @@ class Connection:
 
     async def __open(
         self,
-        url: Text,
-        method: Text = "get",
+        url: str,
+        method: str = "get",
         headers=None,
         cookies=None,
         data=None,
-        baseurl: Text = "",
+        baseurl: str = "",
     ) -> None:
         """Open url."""
         headers = headers or {}
@@ -403,18 +403,18 @@ class Connection:
 
     async def get_authorization_code(
         self,
-        email: Text,
-        password: Text,
-        mfa_code: Text = "",
+        email: str,
+        password: str,
+        mfa_code: str = "",
         mfa_device: int = 0,
         retry_limit: int = 3,
-    ) -> Text:
+    ) -> str:
         """Get authorization code from the oauth3 login method."""
         # https://tesla-api.timdorr.com/api-basics/authentication#step-2-obtain-an-authorization-code
         # pylint: disable=too-many-locals
         if not (email and password):
             _LOGGER.debug("No email or password for login; unable to login.")
-            return
+            return None
         url = self.get_authorization_code_link(new=True)
         resp = await self.websession.get(str(url.update_query({"login_hint": email})))
         html = resp.text
@@ -436,7 +436,7 @@ class Connection:
         data = get_inputs(soup)
         data["identity"] = email
         data["credential"] = password
-        transaction_id: Text = data.get("transaction_id")
+        transaction_id: str = data.get("transaction_id")
         for attempt in range(retry_limit):
             _LOGGER.debug("Attempt #%s", attempt)
             resp = await self.websession.post(str(url), data=data)
@@ -469,8 +469,9 @@ class Connection:
                     #     ]
                     # }
                     mfa_json = orjson.loads(mfa_resp.text)  # pylint: disable=no-member
-                    if len(mfa_json.get("data", [])) >= 1:
-                        factor_id = mfa_json["data"][mfa_device]["id"]
+                    if not mfa_json.get("data"):
+                        raise IncompleteCredentials("No MFA devices found", devices=[])
+                    factor_id = mfa_json["data"][mfa_device]["id"]
                     if not mfa_code:
                         _LOGGER.debug("No MFA provided")
                         _LOGGER.debug("MFA Devices: %s", mfa_json["data"])
@@ -513,7 +514,7 @@ class Connection:
         """Get authorization code url for the oauth3 login method."""
         # https://tesla-api.timdorr.com/api-basics/authentication#step-2-obtain-an-authorization-code
         if new:
-            self.code_verifier: Text = secrets.token_urlsafe(64)
+            self.code_verifier: str = secrets.token_urlsafe(64)
             self.code_challenge = str(
                 base64.urlsafe_b64encode(
                     hashlib.sha256(self.code_verifier.encode()).hexdigest().encode()
@@ -540,7 +541,7 @@ class Connection:
         _LOGGER.debug("Requesting new sso oauth token using sso auth code")
         if not code:
             _LOGGER.debug("No authorization code provided")
-            return
+            return None
         oauth = {
             "client_id": "ownerapi",
             "grant_type": "authorization_code",
@@ -563,7 +564,7 @@ class Connection:
         # https://tesla-api.timdorr.com/api-basics/authentication#refreshing-an-access-token
         if not refresh_token:
             _LOGGER.debug("Missing refresh token")
-            return
+            return None
         _LOGGER.debug("Refreshing access token with refresh_token")
         oauth = {
             "client_id": self.client_id,
@@ -587,7 +588,7 @@ class Connection:
         # https://tesla-api.timdorr.com/api-basics/authentication#step-4-exchange-bearer-token-for-access-token
         if not access_token:
             _LOGGER.debug("Missing access token")
-            return
+            return None
         _LOGGER.debug("Exchanging bearer token with access token:")
         oauth = {
             "client_id": self.client_id,
@@ -624,7 +625,7 @@ def get_inputs(soup: BeautifulSoup, searchfield=None) -> Dict[str, str]:
     return data
 
 
-def _process_resp(resp) -> Text:
+def _process_resp(resp) -> str:
     if resp.history:
         for item in resp.history:
             _LOGGER.debug("%s: redirected from\n%s", item.request.method, item.url)

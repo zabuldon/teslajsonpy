@@ -964,6 +964,8 @@ class TeslaCar:
         elif option == "On":
             body_on = True
             fan_only = False
+        else:
+            raise ValueError(f"Invalid cabin overheat protection option: {option}")
 
         data = await self._send_command(
             "SET_CABIN_OVERHEAT_PROTECTION", on=body_on, fan_only=fan_only
@@ -1124,6 +1126,7 @@ class TeslaCar:
             self._previous_passenger_temp = self.passenger_temp_setting
             self._previous_fan_status = self.fan_status
 
+            params = {}
             if state == 2:
                 params = {
                     "defrost_mode": state,
