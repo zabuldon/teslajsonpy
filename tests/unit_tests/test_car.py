@@ -614,6 +614,20 @@ async def test_set_max_defrost(monkeypatch):
     _car = _controller.cars[VIN]
 
     assert await _car.set_max_defrost(2) is None
+    assert _car.driver_temp_setting == _car.max_avail_temp
+    assert _car.passenger_temp_setting == _car.max_avail_temp
+    assert _car.fan_status == 7
+
+    # Turning max defrost off restores the settings from before it was
+    # turned on, rather than keeping the max defrost values.
+    assert await _car.set_max_defrost(0) is None
+    assert _car.driver_temp_setting == VEHICLE_DATA["climate_state"][
+        "driver_temp_setting"
+    ]
+    assert _car.passenger_temp_setting == VEHICLE_DATA["climate_state"][
+        "passenger_temp_setting"
+    ]
+    assert _car.fan_status == VEHICLE_DATA["climate_state"]["fan_status"]
 
 
 @pytest.mark.asyncio
