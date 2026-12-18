@@ -1127,12 +1127,14 @@ class TeslaCar:
             "MAX_DEFROST", on=state, wake_if_asleep=wake_if_asleep
         )
         if data and data["response"]["result"] is True:
-            self._previous_driver_temp = self.driver_temp_setting
-            self._previous_passenger_temp = self.passenger_temp_setting
-            self._previous_fan_status = self.fan_status
-
             params = {}
             if state == 2:
+                # Save the settings to restore when max defrost is turned
+                # off. Saving them on the off call as well would overwrite
+                # them with the max defrost values themselves.
+                self._previous_driver_temp = self.driver_temp_setting
+                self._previous_passenger_temp = self.passenger_temp_setting
+                self._previous_fan_status = self.fan_status
                 params = {
                     "defrost_mode": state,
                     "driver_temp_setting": self.max_avail_temp,
