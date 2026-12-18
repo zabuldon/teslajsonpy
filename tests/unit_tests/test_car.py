@@ -481,8 +481,16 @@ async def test_remote_seat_cooler_request(monkeypatch):
     await _controller.generate_car_objects()
     _car = _controller.cars[VIN]
 
+    # Seat cooler positions are 1 (front left) and 2 (front right), and
+    # the local state uses seat_fan_front_left / seat_fan_front_right.
+    assert await _car.remote_seat_cooler_request(3, 1) is None
+    assert _car.get_seat_cooler_status(1) == 3
+
     assert await _car.remote_seat_cooler_request(1, 2) is None
-    
+    assert _car.get_seat_cooler_status(2) == 1
+    assert _car.get_seat_cooler_status(1) == 3
+    assert "seat_fan_front_rear_left" not in _car._vehicle_data["climate_state"]
+
 
 @pytest.mark.asyncio
 async def test_schedule_software_update(monkeypatch):

@@ -29,6 +29,13 @@ SEAT_ID_MAP = {
     7: "third_row_right",
 }
 
+# Seat cooler positions are 1-based and front seats only, unlike the
+# 0-based seat heater positions in SEAT_ID_MAP.
+SEAT_COOLER_ID_MAP = {
+    1: "left",
+    2: "right",
+}
+
 DAY_SELECTION_MAP = {
     "all_week": False,
     "weekdays": True,
@@ -916,12 +923,12 @@ class TeslaCar:
             wake_if_asleep=wake_if_asleep,
         )
         if data and data["response"]["result"] is True:
-            params = {f"seat_fan_front_{SEAT_ID_MAP[seat_id]}": level}
+            params = {f"seat_fan_front_{SEAT_COOLER_ID_MAP[seat_id]}": level}
             self._vehicle_data["climate_state"].update(params)
     
     def get_seat_cooler_status(self, seat_id: int) -> int:
-        """Return status of seat heater for a given seat."""
-        seat_id = f"seat_fan_front_{SEAT_ID_MAP[seat_id]}"
+        """Return status of seat cooler for a given seat."""
+        seat_id = f"seat_fan_front_{SEAT_COOLER_ID_MAP[seat_id]}"
         if self.data_available:
             return self._vehicle_data.get("climate_state", {}).get(seat_id)
         return None
