@@ -671,19 +671,22 @@ class Controller:
                     response = None
 
                 if response:
+                    # Tesla omits drive_state when the owner hides the location
+                    # from a shared driver.
+                    drive_state = response.get("drive_state")
                     if (
-                        self.cars[vin].is_climate_on
+                        drive_state
                         and self.cars[vin].is_climate_on
-                        != response["drive_state"]["shift_state"]
+                        and self.cars[vin].is_climate_on != drive_state["shift_state"]
                         and (
-                            response["drive_state"]["shift_state"] is None
-                            or response["drive_state"]["shift_state"] == "P"
+                            drive_state["shift_state"] is None
+                            or drive_state["shift_state"] == "P"
                         )
                     ):
                         self.set_last_park_time(
                             vin=vin,
-                            timestamp=response["drive_state"]["timestamp"] / 1000,
-                            shift_state=response["drive_state"]["shift_state"],
+                            timestamp=drive_state["timestamp"] / 1000,
+                            shift_state=drive_state["shift_state"],
                         )
                     self._last_update_time[vin] = round(time.time())
 
