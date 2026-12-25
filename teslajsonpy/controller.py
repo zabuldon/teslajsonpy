@@ -90,6 +90,24 @@ def valid_result(result):
         return False
 
 
+class _TeslaDriveState(dict):
+    """A drive_state from Tesla that notes which keys a caller writes into it."""
+
+    def __init__(self, values: dict, written: Optional[set] = None):
+        """Hold Tesla's values, none of them written by a caller yet."""
+        super().__init__(values)
+        self.written = set(written or ())
+
+    def __setitem__(self, key, value):
+        """Set a value and remember that it did not come from Tesla."""
+        self.written.add(key)
+        super().__setitem__(key, value)
+
+    def __reduce__(self):
+        """Copy without counting Tesla's values as written by a caller."""
+        return (type(self), (dict(self), self.written))
+
+
 class Controller:
     #  pylint: disable=too-many-public-methods
     """Controller for connections to Tesla Motors API."""
@@ -347,6 +365,26 @@ class Controller:
 
         return response
 
+    def _track_drive_state(self, vin: str, data: dict) -> None:
+        """Mark Tesla's drive_state, or drop it once Tesla omits it.
+
+        Tesla leaves drive_state out when the owner hides the location from a
+        shared driver. New data is merged over the cache, so the location and
+        shift state sent earlier are removed here. Values a caller wrote into
+        the cached drive_state (e.g. from MQTT) are kept.
+        """
+        drive_state = data.get("drive_state")
+        if drive_state:
+            data["drive_state"] = _TeslaDriveState(drive_state)
+            return
+
+        data.pop("drive_state", None)
+        cached = self._vehicle_data[vin].pop("drive_state", None)
+        if isinstance(cached, _TeslaDriveState):
+            cached = {key: cached[key] for key in cached.written if key in cached}
+        if cached:
+            self._vehicle_data[vin]["drive_state"] = cached
+
     async def get_vehicle_summary(self, vin: str) -> dict:
         """Get vehicle summary json from TeslaAPI for a given vin."""
         return (
@@ -421,6 +459,7 @@ class Controller:
                     ex.code,
                     ex.message,
                 )
+            self._track_drive_state(vin, self._vehicle_data[vin])
             self.cars[vin] = TeslaCar(car, self, self._vehicle_data[vin])
 
         return self.cars
@@ -671,9 +710,8 @@ class Controller:
                     response = None
 
                 if response:
-                    # Tesla omits drive_state when the owner hides the location
-                    # from a shared driver.
                     drive_state = response.get("drive_state")
+                    self._track_drive_state(vin, response)
                     if (
                         drive_state
                         and self.cars[vin].is_climate_on
