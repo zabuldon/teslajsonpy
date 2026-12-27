@@ -617,6 +617,34 @@ async def test_set_max_defrost(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("state, expected_on", [(2, True), (0, False)])
+async def test_set_max_defrost_sends_boolean(monkeypatch, state, expected_on):
+    """Test `on` is sent as a boolean while defrost_mode keeps the state."""
+    TeslaMock(monkeypatch)
+    _controller = Controller(None)
+    await _controller.connect()
+    await _controller.generate_car_objects()
+    _car = _controller.cars[VIN]
+
+    sent = []
+
+    async def mock_send_command(name, **kwargs):
+        sent.append((name, kwargs))
+        return {"response": {"result": True, "reason": ""}}
+
+    monkeypatch.setattr(_car, "_send_command", mock_send_command)
+
+    await _car.set_max_defrost(state)
+
+    assert sent == [
+        ("MAX_DEFROST", {"on": expected_on, "wake_if_asleep": expected_on})
+    ]
+    # 0 == False in Python, so the type has to be checked as well
+    assert isinstance(sent[0][1]["on"], bool)
+    assert _car.defrost_mode == state
+
+
+@pytest.mark.asyncio
 async def test_set_sentry_mode(monkeypatch):
     """Test sentry mode."""
     TeslaMock(monkeypatch)
