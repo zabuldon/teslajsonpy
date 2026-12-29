@@ -1123,8 +1123,9 @@ class TeslaCar:
         """
         # If car is asleep, climate is already off
         wake_if_asleep = state > 0
+        # Tesla's vehicle-command HTTP proxy only accepts a boolean for `on`
         data = await self._send_command(
-            "MAX_DEFROST", on=state, wake_if_asleep=wake_if_asleep
+            "MAX_DEFROST", on=state > 0, wake_if_asleep=wake_if_asleep
         )
         if data and data["response"]["result"] is True:
             self._previous_driver_temp = self.driver_temp_setting
