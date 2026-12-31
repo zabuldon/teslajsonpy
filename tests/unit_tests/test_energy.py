@@ -3,7 +3,7 @@ import pytest
 
 from teslajsonpy.const import DEFAULT_ENERGYSITE_NAME
 from teslajsonpy.controller import Controller
-from teslajsonpy.energy import SolarSite
+from teslajsonpy.energy import PowerwallSite, SolarSite
 
 from tests.tesla_mock import (
     SITE_SUMMARY,
@@ -144,6 +144,96 @@ async def test_set_reserve_percent(monkeypatch):
     _energysite = _controller.energysites[67890]
 
     assert await _energysite.set_reserve_percent(10) is None
+
+
+def _powerwall_site(response):
+    """Return a PowerwallSite whose commands reply with the given response."""
+
+    async def mock_api(name, *args, **kwargs):
+        # pylint: disable=unused-argument
+        return {"response": response}
+
+    _site_config = {
+        "backup_reserve_percent": 20,
+        "default_real_mode": "self_consumption",
+        "user_settings": {"storm_mode_enabled": False},
+    }
+    return PowerwallSite(mock_api, ENERGYSITES[1], _site_config, {}, {})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "response, updated",
+    [
+        ({"code": 201, "message": "Updated"}, True),
+        ({"code": 200, "message": "Updated"}, True),
+        ({"Code": 200, "Message": "Updated"}, True),
+        ({"code": 204}, True),
+        ({"code": 400, "message": "Bad request"}, False),
+        ({"code": 500}, False),
+        ({"code": "Updated"}, False),
+        ({"message": "Updated"}, False),
+        ({}, False),
+        (None, False),
+        ("site_unavailable", False),
+    ],
+)
+async def test_set_operation_mode_response_code(response, updated):
+    """Test the cached operation mode follows the reply's result code."""
+    _energysite = _powerwall_site(response)
+
+    assert await _energysite.set_operation_mode("autonomous") is None
+    assert _energysite.operation_mode == (
+        "autonomous" if updated else "self_consumption"
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "response, updated",
+    [
+        ({"code": 201, "message": "Updated"}, True),
+        ({"code": 200, "message": "Updated"}, True),
+        ({"Code": 200, "Message": "Updated"}, True),
+        ({"code": 204}, True),
+        ({"code": 400, "message": "Bad request"}, False),
+        ({"code": 500}, False),
+        ({"code": "Updated"}, False),
+        ({"message": "Updated"}, False),
+        ({}, False),
+        (None, False),
+        ("site_unavailable", False),
+    ],
+)
+async def test_set_reserve_percent_response_code(response, updated):
+    """Test the cached backup reserve follows the reply's result code."""
+    _energysite = _powerwall_site(response)
+
+    assert await _energysite.set_reserve_percent(50) is None
+    assert _energysite.backup_reserve_percent == (50 if updated else 20)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "response, updated",
+    [
+        ({"code": 201, "message": "Updated"}, True),
+        ({"Code": 200, "Message": "Updated"}, True),
+        ({"code": 204}, True),
+        ({"result": True}, True),
+        ({"result": False}, False),
+        ({"code": 400, "message": "Bad request"}, False),
+        ({}, False),
+        (None, False),
+        ("site_unavailable", False),
+    ],
+)
+async def test_set_storm_mode_response_code(response, updated):
+    """Test the cached storm mode follows the reply's result."""
+    _energysite = _powerwall_site(response)
+
+    assert await _energysite.set_storm_mode(True) is updated
+    assert _energysite.storm_mode_enabled is updated
 
 
 @pytest.mark.asyncio
