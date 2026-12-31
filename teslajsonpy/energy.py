@@ -13,6 +13,19 @@ from teslajsonpy.const import DEFAULT_ENERGYSITE_NAME, RESOURCE_TYPE
 _LOGGER = logging.getLogger(__name__)
 
 
+def _command_response(data: Optional[dict]) -> dict:
+    """Return the response of a command, or an empty dict if there is none."""
+    response = data.get("response") if isinstance(data, dict) else None
+    return response if isinstance(response, dict) else {}
+
+
+def _response_code_ok(response: dict) -> bool:
+    """Return True if the response holds a 2xx result code."""
+    # Find 'code' key case-insensitively
+    code = next((v for k, v in response.items() if k.lower() == "code"), None)
+    return isinstance(code, int) and 200 <= code < 300
+
+
 class EnergySite:
     """Base class to represents a Tesla energy site."""
 
@@ -206,12 +219,8 @@ class PowerwallSite(EnergySite):
             path_vars={"site_id": self.energysite_id},
             default_real_mode=real_mode,
         )
-        if data:
-            response = data.get("response", {})
-            # Find 'code' key case-insensitively
-            code = next((v for k, v in response.items() if k.lower() == "code"), None)
-            if code == 201:
-                self._site_config.update({"operation": real_mode})
+        if _response_code_ok(_command_response(data)):
+            self._site_config.update({"default_real_mode": real_mode})
 
     async def set_reserve_percent(self, value: int) -> None:
         """Set reserve percentage of Powerwall.
@@ -223,12 +232,8 @@ class PowerwallSite(EnergySite):
             path_vars={"site_id": self.energysite_id},
             backup_reserve_percent=int(value),
         )
-        if data:
-            response = data.get("response", {})
-            # Find 'code' key case-insensitively
-            code = next((v for k, v in response.items() if k.lower() == "code"), None)
-            if code == 201:
-                self._site_config.update({"backup_reserve_percent": value})
+        if _response_code_ok(_command_response(data)):
+            self._site_config.update({"backup_reserve_percent": value})
 
     @property
     def storm_mode_capable(self) -> Optional[bool]:
@@ -266,14 +271,12 @@ class PowerwallSite(EnergySite):
             path_vars={"site_id": self.energysite_id},
             enabled=bool(enabled),
         )
-        if data:
-            response = data.get("response", {})
-            code = next((v for k, v in response.items() if k.lower() == "code"), None)
-            if code in (200, 201) or response.get("result") is True:
-                self._site_config.setdefault("user_settings", {})[
-                    "storm_mode_enabled"
-                ] = bool(enabled)
-                return True
+        response = _command_response(data)
+        if _response_code_ok(response) or response.get("result") is True:
+            self._site_config.setdefault("user_settings", {})[
+                "storm_mode_enabled"
+            ] = bool(enabled)
+            return True
         return False
 
 
